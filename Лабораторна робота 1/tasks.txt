@@ -1,0 +1,26 @@
+[
+    {
+        "text": "приготувати вечерю",
+        "status": "done",
+        "done": true,
+        "deadline": "2026-12-09"
+    },
+    {
+        "text": "здати лабораторну",
+        "status": "not_done",
+        "done": false,
+        "deadline": "2026-10-5"
+    },
+    {
+        "text": "зайти на конференцію",
+        "status": "not_done",
+        "done": false,
+        "deadline": "2026-09-05"
+    },
+    {
+        "text": "вигуляти собаку",
+        "status": "not_done",
+        "done": false,
+        "deadline": "2026-05-09"
+    }
+]
