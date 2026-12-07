@@ -1,7 +1,10 @@
 import os
 import json
 from datetime import datetime, date, time
+from printer import print_tasks
 FILE_NAME = "tasks.txt"
+
+
 def load_tasks():
     if not os.path.exists(FILE_NAME):
         return []
@@ -46,9 +49,13 @@ def load_tasks():
     except OSError:
         print("Помилка читання файлу.")
         return []
+
+
 def save_tasks(tasks):
     with open(FILE_NAME, "w", encoding="utf-8") as file:
         json.dump(tasks, file, ensure_ascii=False, indent=4)
+
+
 def get_task_number(tasks):
     try:
         number = int(input("Введіть номер завдання: "))
@@ -59,6 +66,8 @@ def get_task_number(tasks):
     except ValueError:
         print("Помилка: номер повинен бути числом.")
         return None
+
+
 def get_deadline():
     while True:
         value = input("До якого числа виконати завдання? (РРРР-ММ-ДД, Enter — без дедлайну): ").strip()
@@ -69,6 +78,8 @@ def get_deadline():
             return value
         except ValueError:
             print("Неправильний формат дати.")
+
+
 def add_task(tasks):
     print("Вводьте завдання через кому або по одному в рядку.")
     print("Порожній рядок завершує введення.")
@@ -95,6 +106,8 @@ def add_task(tasks):
         })
     save_tasks(tasks)
     print(f"Успішно додано завдань: {len(new_tasks)}.")
+
+
 def show_tasks(tasks, mode="all"):
     now = datetime.now()
     filtered = []
@@ -129,6 +142,8 @@ def show_tasks(tasks, mode="all"):
             mark = "Не виконано"
         print(f"{i}. [{mark}] {task['text']}")
         print(f"   Дедлайн: {task.get('deadline') or 'не встановлено'}")
+
+
 def edit_task(tasks):
     if not tasks:
         print("Список завдань порожній.")
@@ -144,6 +159,8 @@ def edit_task(tasks):
     tasks[index]["text"] = new_text
     save_tasks(tasks)
     print("Завдання успішно змінено.")
+
+
 def delete_task(tasks):
     if not tasks:
         print("Список завдань порожній.")
@@ -155,6 +172,8 @@ def delete_task(tasks):
     deleted = tasks.pop(index)
     save_tasks(tasks)
     print(f"Завдання '{deleted['text']}' видалено.")
+
+
 def done_task(tasks):
     if not tasks:
         print("Список завдань порожній.")
@@ -167,6 +186,8 @@ def done_task(tasks):
     tasks[index]["done"] = True
     save_tasks(tasks)
     print("Завдання позначено як виконане.")
+
+
 def set_deadline(tasks):
     if not tasks:
         print("Список завдань порожній.")
@@ -182,6 +203,8 @@ def set_deadline(tasks):
         print(f"Дедлайн встановлено: {deadline}")
     else:
         print("Дедлайн видалено.")
+
+
 def clear_tasks(tasks):
     if not tasks:
         print("Список завдань уже порожній.")
@@ -193,6 +216,8 @@ def clear_tasks(tasks):
         print("Усі завдання видалено.")
     else:
         print("Операцію скасовано.")
+
+
 def show_help():
     print("""
 Доступні команди:
@@ -205,14 +230,19 @@ overdue   - показати прострочені завдання
 edit      - змінити текст завдання
 delete    - видалити одне завдання
 clear     - видалити всі завдання
+print     - створити PDF-звіт із завданнями
 help      - показати список команд
 exit      - завершити програму
 """)
+
+
 def main():
     tasks = load_tasks()
     print("Напишіть 'help', щоб побачити які команди.")
+
     while True:
         command = input("\nTaskHub: ").strip().lower()
+
         if command == "add":
             add_task(tasks)
         elif command == "show":
@@ -231,6 +261,12 @@ def main():
             delete_task(tasks)
         elif command == "clear":
             clear_tasks(tasks)
+        elif command == "print":
+            try:
+                filename = print_tasks(tasks)
+                print(f"PDF-звіт успішно створено: {filename}")
+            except Exception as error:
+                print(f"Помилка створення PDF: {error}")
         elif command == "help":
             show_help()
         elif command == "exit":
@@ -240,5 +276,7 @@ def main():
             print("Помилка: введіть команду.")
         else:
             print("Невідома команда. Введіть 'help'.")
+
+
 if __name__ == "__main__":
     main()

@@ -1,6 +1,9 @@
+
 from datetime import datetime, date
 import FreeSimpleGUI as sg
 import core
+from printer import print_tasks
+
 
 def main():
     todos = core.load_tasks()
@@ -87,8 +90,6 @@ def main():
     sg.theme("SystemDefault")
 
     layout = [
-        [sg.Image("image/logo.png", subsample=3),sg.Image("image/logo.png", subsample=3)],
-        [sg.Text("TaskHub", font=("Arial", 22, "bold"))],
         [sg.Text("Твій простір для планування справ")],
         [sg.HorizontalSeparator()],
 
@@ -157,7 +158,11 @@ def main():
         ],
 
         [sg.HorizontalSeparator()],
-        [sg.Button("Вихід", key="exit")]
+
+        [
+            sg.Button("📄 PDF-звіт", key="print"),
+            sg.Button("Вихід", key="exit")
+        ]
     ]
 
     window = sg.Window(
@@ -269,6 +274,20 @@ def main():
 
                 refresh_lists()
                 reset_form()
+
+        elif event == "print":
+            try:
+                filename = print_tasks(todos)
+
+                sg.popup(
+                    "PDF-звіт успішно створено!",
+                    f"Файл: {filename}"
+                )
+
+            except Exception as error:
+                sg.popup_error(
+                    f"Помилка створення PDF: {error}"
+                )
 
     window.close()
     print("TaskHub закрито!")
