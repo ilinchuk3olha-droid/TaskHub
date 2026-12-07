@@ -1,7 +1,22 @@
+
 import core
 import functions
-from datetime import date
+from datetime import date, datetime
 from printer import print_tasks
+
+
+def parse_deadline(deadline):
+    if not deadline:
+        return None
+
+    try:
+        return date.fromisoformat(deadline)
+    except ValueError:
+        try:
+            return datetime.strptime(deadline, "%d.%m.%Y").date()
+        except ValueError:
+            return None
+
 
 def do_add(tasks, argument):
     print("Вводьте завдання через кому або по одному в рядку.")
@@ -39,19 +54,16 @@ def do_show(tasks, argument):
     filtered = []
 
     for task in tasks:
-        if mode == "done" and not task["done"]:
+        if mode == "done" and not task.get("done", False):
             continue
 
         if mode == "overdue":
-            deadline = task.get("deadline", "")
+            deadline = parse_deadline(task.get("deadline", ""))
 
-            if not deadline or task["done"]:
+            if deadline is None or task.get("done", False):
                 continue
 
-            try:
-                if date.fromisoformat(deadline) >= date.today():
-                    continue
-            except ValueError:
+            if deadline >= date.today():
                 continue
 
         filtered.append(task)
@@ -69,12 +81,12 @@ def do_show(tasks, argument):
     print(f"\n--- {titles[mode]} ---")
 
     for i, task in enumerate(filtered, start=1):
-        if task["done"]:
+        if task.get("done", False):
             mark = "✓ Виконано"
         else:
             mark = "Не виконано"
 
-        print(f"{i}. [{mark}] {task['text']}")
+        print(f"{i}. [{mark}] {task.get('text', '')}")
         print(f"   Дедлайн: {task.get('deadline') or 'не встановлено'}")
 
     return True
@@ -92,6 +104,11 @@ def do_edit(tasks, argument):
         return True
 
     new_text = input("Введіть новий текст: ").strip()
+
+    if not new_text:
+        print("Текст завдання не може бути порожнім.")
+        return True
+
     core.edit_todo(tasks, index + 1, new_text)
 
     print("Завдання успішно змінено.")
@@ -128,7 +145,9 @@ def do_done(tasks, argument):
         return True
 
     completed = core.complete_todo(tasks, index + 1)
-    print(f'Виконано: "{completed}"')
+
+    if completed is not None:
+        print(f'Виконано: "{completed}"')
 
     return True
 
@@ -178,12 +197,16 @@ def do_count(tasks, argument):
 
 
 def do_backup(tasks, argument):
-    backup_file = core.backup_todos()
-    print(f"Резервну копію створено: {backup_file}")
+    try:
+        backup_file = core.backup_todos()
+        print(f"Резервну копію створено: {backup_file}")
+    except Exception as error:
+        print(f"Помилка створення резервної копії: {error}")
+
     return True
 
 
-def do_print(tasks, argument):
+def do_print(tasks, argument):  # створення print
     try:
         filename = print_tasks(tasks)
         print(f"PDF-звіт успішно створено: {filename}")
@@ -220,7 +243,7 @@ def do_exit(tasks, argument):
     return False
 
 
-COMMANDS = {
+COMMANDS = {  # реєстрація команд
     "add": do_add,
     "show": do_show,
     "completed": lambda tasks, argument: do_show(tasks, "done"),
@@ -239,7 +262,7 @@ COMMANDS = {
 
 
 def dispatch(tasks, user_action):
-    parts = user_action.strip().split(maxsplit=1)
+    parts = user_action.strip().lower().split(maxsplit=1)
 
     if not parts:
         print("Введіть команду.")
@@ -248,7 +271,7 @@ def dispatch(tasks, user_action):
     command = parts[0]
     argument = parts[1] if len(parts) > 1 else ""
 
-    handler = COMMANDS.get(command)
+    handler = COMMANDS.get(command)  # шукає відповідну функцію
 
     if handler is None:
         print("Невідома команда. Введіть 'help'.")
@@ -256,9 +279,15 @@ def dispatch(tasks, user_action):
 
     try:
         return handler(tasks, argument)
+
     except ValueError:
         print("Помилка введення даних.")
         return True
+
     except IndexError:
         print("Невірний номер завдання.")
+        return True
+
+    except Exception as error:
+        print(f"Виникла помилка: {error}")
         return True
